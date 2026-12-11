@@ -234,6 +234,27 @@
       }
     }
 
+    #lang-toggle {
+      a {
+        padding: 0.25rem 0.6rem;
+        border: 1px solid var(--global-border-color);
+        border-radius: 999px;
+        font-size: $type-size-7;
+        font-weight: 700;
+        line-height: 1.2;
+        white-space: nowrap;
+        cursor: pointer;
+
+        &:before {
+          display: none;
+        }
+
+        &:hover {
+          border-color: var(--global-masthead-link-color-hover);
+        }
+      }
+    }
+
     a {
       position: relative;
 
