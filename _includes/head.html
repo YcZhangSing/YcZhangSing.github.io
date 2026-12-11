@@ -11,9 +11,9 @@
 <script>
   document.documentElement.className = document.documentElement.className.replace(/\bno-js\b/g, '') + ' js ';
   (function () {
-    var lang = 'zh';
+    var lang = 'en';
     try {
-      var saved = localStorage.getItem('site-lang');
+      var saved = localStorage.getItem('site-lang-choice');
       if (saved === 'en' || saved === 'zh') lang = saved;
     } catch (e) {}
     document.documentElement.setAttribute('data-lang', lang);

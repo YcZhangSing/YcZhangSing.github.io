@@ -9,8 +9,8 @@
 (function () {
   "use strict";
 
-  var STORAGE_KEY = "site-lang";
-  var DEFAULT_LANG = "zh";
+  var STORAGE_KEY = "site-lang-choice";
+  var DEFAULT_LANG = "en";
   var root = document.documentElement;
 
   var EXACT = {
@@ -239,7 +239,7 @@
   var current = readLang();
   var toggle = document.getElementById("lang-toggle-button");
 
-  function apply(lang) {
+  function apply(lang, persist) {
     current = lang;
     root.setAttribute("lang", lang === "zh" ? "zh-CN" : "en");
     root.setAttribute("data-lang", lang);
@@ -262,21 +262,23 @@
       toggle.setAttribute("aria-label", hint);
     }
 
-    try {
-      localStorage.setItem(STORAGE_KEY, lang);
-    } catch (e) {}
+    if (persist) {
+      try {
+        localStorage.setItem(STORAGE_KEY, lang);
+      } catch (e) {}
+    }
 
     /* Nav labels change width; let greedy-nav recalculate */
     window.dispatchEvent(new Event("resize"));
   }
 
   collect();
-  apply(current);
+  apply(current, false);
 
   if (toggle) {
     toggle.addEventListener("click", function (event) {
       event.preventDefault();
-      apply(current === "zh" ? "en" : "zh");
+      apply(current === "zh" ? "en" : "zh", true);
     });
   }
 })();
