@@ -21,7 +21,6 @@
     "Preprints": "预印本",
     "Academic Service": "学术服务",
     "Awards": "获奖荣誉",
-    "A good Boy": "一个好男孩",
     "Guangzhou, China": "中国 · 广州",
     "Xi'an Jiaotong University": "西安交通大学",
     "Follow": "关注",
@@ -88,12 +87,6 @@
     "[2024] One paper is accepted by Precision Agriculture (co-first author).": "[2024] 一篇论文被 Precision Agriculture 接收（共同第一作者）。",
     "(Spotlight)": "（Spotlight 亮点论文）",
 
-    /* Publication venue lines */
-    "Association for Computational Linguistics (ACL), 2026.": "计算语言学协会年会（ACL），2026。",
-    "IEEE International Conference on Multimedia and Expo (ICME), 2026.": "IEEE 国际多媒体与博览会（ICME），2026。",
-    "Computer Vision and Pattern Recognition (CVPR), 2026.": "IEEE/CVF 计算机视觉与模式识别会议（CVPR），2026。",
-    "Computers and Electronics in Agriculture, 2025, (JCR Q1, IF=10.3)": "Computers and Electronics in Agriculture，2025（JCR Q1，IF=10.3）",
-    "Precision Agriculture, 2024, (JCR Q1, IF=7.6)": "Precision Agriculture，2024（JCR Q1，IF=7.6）",
     "Journal Articles": "期刊论文",
     "Conference Papers": "会议论文",
     "Books": "专著",
@@ -156,6 +149,15 @@
     "Privacy Policy": "隐私政策"
   };
 
+  /* Extra category badges shown only in Chinese; venue names stay in English */
+  var CATEGORY_LABELS = {
+    "Association for Computational Linguistics (ACL), 2026.": "CCF-A类会议",
+    "Computer Vision and Pattern Recognition (CVPR), 2026.": "CCF-A类会议",
+    "IEEE International Conference on Multimedia and Expo (ICME), 2026.": "CCF-B类会议",
+    "Computers and Electronics in Agriculture, 2025, (JCR Q1, IF=10.3)": "中科院一区Top",
+    "Precision Agriculture, 2024, (JCR Q1, IF=7.6)": "中科院二区"
+  };
+
   /* Applied to text nodes that have no exact match (e.g. text mixed with dates) */
   var PARTIAL = [
     ["Powered by", "由"],
@@ -170,6 +172,11 @@
   var SKIP_TAGS = { SCRIPT: 1, STYLE: 1, NOSCRIPT: 1, TEXTAREA: 1, CODE: 1, PRE: 1 };
   var ATTRS = ["title", "aria-label", "placeholder"];
 
+  /* kramdown's smart_quotes turns ASCII quotes into curly ones in rendered text */
+  function normalize(text) {
+    return text.replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D]/g, '"');
+  }
+
   function translate(raw) {
     if (raw == null) return null;
     var lead = raw.match(/^\s*/)[0];
@@ -177,14 +184,15 @@
     var body = raw.slice(lead.length, raw.length - trail.length);
     if (!body) return null;
 
-    var key = body.replace(/\s+/g, " ");
+    var normalized = normalize(body);
+    var key = normalized.replace(/\s+/g, " ");
     var translated = null;
 
     if (Object.prototype.hasOwnProperty.call(EXACT, key)) {
       translated = EXACT[key];
     } else {
       var changed = false;
-      var out = body;
+      var out = normalized;
       for (var i = 0; i < PARTIAL.length; i++) {
         if (out.indexOf(PARTIAL[i][0]) !== -1) {
           out = out.split(PARTIAL[i][0]).join(PARTIAL[i][1]);
@@ -203,6 +211,7 @@
 
   var textItems = [];
   var attrItems = [];
+  var categoryItems = [];
 
   function collect() {
     var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false);
@@ -224,6 +233,20 @@
         var en = el.getAttribute(attr);
         var value = translate(en);
         if (value !== null) attrItems.push({ el: el, attr: attr, en: en, zh: value });
+      }
+    }
+
+    /* Publication venue lines keep their English names; Chinese adds a category badge */
+    var paragraphs = document.querySelectorAll(".page__content p");
+    for (var k = 0; k < paragraphs.length; k++) {
+      var para = paragraphs[k];
+      if (skipped(para)) continue;
+      var text = normalize(para.textContent).replace(/\s+/g, " ").trim();
+      for (var venue in CATEGORY_LABELS) {
+        if (Object.prototype.hasOwnProperty.call(CATEGORY_LABELS, venue) && text.indexOf(venue) === 0) {
+          categoryItems.push({ el: para, label: CATEGORY_LABELS[venue] });
+          break;
+        }
       }
     }
   }
@@ -252,6 +275,22 @@
     }
     for (var j = 0; j < attrItems.length; j++) {
       attrItems[j].el.setAttribute(attrItems[j].attr, lang === "zh" ? attrItems[j].zh : attrItems[j].en);
+    }
+    for (var c = 0; c < categoryItems.length; c++) {
+      var para = categoryItems[c].el;
+      var badge = para.querySelector("[data-lang-badge]");
+      if (lang !== "zh") {
+        if (badge) badge.parentNode.removeChild(badge);
+        continue;
+      }
+      if (!badge) {
+        badge = document.createElement("span");
+        badge.setAttribute("data-lang-badge", "");
+        badge.setAttribute("data-i18n-skip", "");
+        badge.style.cssText = "display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;background:#dbeafe;color:#1d4ed8;font-size:0.8em;font-weight:600;white-space:nowrap;";
+        badge.textContent = categoryItems[c].label;
+        para.appendChild(badge);
+      }
     }
 
     if (toggle) {
